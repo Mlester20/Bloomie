@@ -1,6 +1,7 @@
 // Opens the real database at launch. The web variant (provider.web.tsx) has no database.
 import { createContext, use, useEffect, useState, type PropsWithChildren } from 'react';
-import { Pressable, Text, View } from 'react-native';
+
+import { ErrorScreen } from '@/components/error-screen';
 
 import { SCHEMA_VERSION } from './migrations';
 import { openDatabase, type Database } from './open';
@@ -51,20 +52,15 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
   // Never delete or recreate the database here: the data must survive a failure.
   if (error) {
     return (
-      <View className="flex-1 justify-center gap-4 bg-background p-6">
-        <Text className="font-inter-bold text-xl text-ink">Bloomi could not open its data</Text>
-        <Text className="font-inter text-base text-ink">Nothing has been deleted.</Text>
-        <Text className="font-inter text-sm text-mauve">{error}</Text>
-        <Pressable
-          role="button"
-          onPress={() => {
-            setError(null);
-            setAttempt((count) => count + 1);
-          }}
-          className="min-h-[48px] items-center justify-center rounded-full bg-primary px-6 active:bg-blush">
-          <Text className="font-inter-semibold text-base text-ink">Try again</Text>
-        </Pressable>
-      </View>
+      <ErrorScreen
+        title="Bloomi could not open its data"
+        message="Nothing has been deleted."
+        detail={error}
+        onRetry={() => {
+          setError(null);
+          setAttempt((count) => count + 1);
+        }}
+      />
     );
   }
 

@@ -11,8 +11,15 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { DatabaseProvider } from '@/db/provider';
+import { ProfileProvider, useProfile } from '@/features/profile/profile-context';
+import colors from '@/theme/colors';
 
 SplashScreen.preventAutoHideAsync();
+
+const theme = {
+  ...DefaultTheme,
+  colors: { ...DefaultTheme.colors, background: colors.background },
+};
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -23,10 +30,8 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded, fontError]);
+    if (fontError) SplashScreen.hideAsync();
+  }, [fontError]);
 
   if (fontError) {
     throw fontError;
@@ -37,11 +42,35 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={DefaultTheme}>
+    <ThemeProvider value={theme}>
       <StatusBar style="dark" />
       <DatabaseProvider>
-        <Stack screenOptions={{ headerShown: false }} />
+        <ProfileProvider>
+          <RootNavigator />
+        </ProfileProvider>
       </DatabaseProvider>
     </ThemeProvider>
+  );
+}
+
+// Rendered only once the database is open and the profile is known, so the splash screen
+// stays up until the right first screen can be drawn.
+function RootNavigator() {
+  const { profile } = useProfile();
+
+  useEffect(() => {
+    SplashScreen.hideAsync();
+  }, []);
+
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={profile !== null} redirectTo="/welcome">
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="settings" />
+      </Stack.Protected>
+      <Stack.Protected guard={profile === null} redirectTo="/">
+        <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
+    </Stack>
   );
 }
