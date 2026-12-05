@@ -1,0 +1,52 @@
+// Local calendar dates as YYYY-MM-DD text.
+// Never build these with toISOString(): it converts to UTC and can shift the day.
+
+const PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MS_PER_DAY = 86_400_000;
+
+function pad(value: number, width: number): string {
+  return String(value).padStart(width, '0');
+}
+
+/** The calendar date of a moment, in the phone's time zone. */
+export function toLocalDate(moment: Date): string {
+  return `${pad(moment.getFullYear(), 4)}-${pad(moment.getMonth() + 1, 2)}-${pad(moment.getDate(), 2)}`;
+}
+
+// Day arithmetic is done in UTC on the calendar parts, so daylight saving cannot affect it.
+function toUtcDay(date: string): number {
+  const match = PATTERN.exec(date);
+  if (match) {
+    const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
+    const utc = new Date(0);
+    utc.setUTCFullYear(year, month - 1, day);
+    // An impossible date such as 02-30 rolls over into the next month.
+    if (utc.getUTCMonth() === month - 1 && utc.getUTCDate() === day) {
+      return Math.round(utc.getTime() / MS_PER_DAY);
+    }
+  }
+  throw new RangeError(`Not a real YYYY-MM-DD date: ${date}`);
+}
+
+export function isValidLocalDate(date: string): boolean {
+  try {
+    toUtcDay(date);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function assertLocalDate(date: string): void {
+  toUtcDay(date);
+}
+
+export function addDays(date: string, days: number): string {
+  const utc = new Date((toUtcDay(date) + days) * MS_PER_DAY);
+  return `${pad(utc.getUTCFullYear(), 4)}-${pad(utc.getUTCMonth() + 1, 2)}-${pad(utc.getUTCDate(), 2)}`;
+}
+
+/** Whole days from `from` to `to`; negative if `to` is earlier. */
+export function daysBetween(from: string, to: string): number {
+  return toUtcDay(to) - toUtcDay(from);
+}

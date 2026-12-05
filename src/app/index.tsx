@@ -1,4 +1,5 @@
 // Temporary Milestone 0 screen for checking design tokens. Replaced in Milestone 2.
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,6 +42,11 @@ export default function TokenCheckScreen() {
       contentContainerStyle={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <View className="w-full max-w-md self-center gap-6 p-4">
         <Text className="font-inter-bold text-2xl text-ink">Token check</Text>
+        {__DEV__ ? (
+          <Link href="/db-check" className="min-h-[48px] py-3 font-inter-semibold text-base text-ink underline">
+            Open database checks
+          </Link>
+        ) : null}
 
         <View className="gap-3 rounded-3xl bg-surface p-4">
           <Text className="font-inter-semibold text-lg text-ink">Colors</Text>

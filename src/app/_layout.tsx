@@ -10,6 +10,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { DatabaseProvider } from '@/db/provider';
+
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
@@ -37,7 +39,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={DefaultTheme}>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <DatabaseProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </DatabaseProvider>
     </ThemeProvider>
   );
 }
