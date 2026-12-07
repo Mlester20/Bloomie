@@ -6,10 +6,12 @@ import { Screen } from '@/components/screen';
 import { monthGrid, selectionForMonth } from '@/domain/calendar';
 import { cycleDay } from '@/domain/cycle';
 import { addMonths, startOfMonth } from '@/domain/dates';
+import { dayStatusText } from '@/domain/doses';
 import { predictNextPeriod, type Prediction } from '@/domain/prediction';
 import { DetailsCard } from '@/features/calendar/details-card';
 import { MonthCard } from '@/features/calendar/month-card';
 import { useCalendar } from '@/features/calendar/use-calendar';
+import { useMeds } from '@/features/meds/use-meds';
 import { UnsavedBanner } from '@/features/today/components/unsaved-banner';
 import { applyChanges, emptyLog } from '@/features/today/day-controller';
 import { useDaySaver, useUnsavedDates } from '@/features/today/day-saver-context';
@@ -27,6 +29,7 @@ export default function CalendarScreen() {
   const month = startOfMonth(selected);
   const weeks = monthGrid(month);
   const { data, loadError, refresh } = useCalendar(weeks[0][0], weeks[weeks.length - 1][6]);
+  const { data: meds } = useMeds(selected);
   const saver = useDaySaver();
   // Re-draws when something fails to save, so the card can show it.
   useUnsavedDates();
@@ -46,6 +49,17 @@ export default function CalendarScreen() {
     logs.get(selected) ?? emptyLog(selected),
     saver.pending(selected) ?? {},
   );
+
+  // Archived medications are included: the dates before they were archived keep their history.
+  const doseLines = meds?.medications.flatMap((medication) => {
+    const doses = medication.doses.filter((dose) => dose.date === selected);
+    return doses.length > 0 ? [`${medication.name}: ${dayStatusText(doses)}`] : [];
+  });
+  let medsText = '…';
+  if (doseLines) {
+    const none = selected > today ? 'Not due yet' : 'No doses scheduled';
+    medsText = doseLines.join('\n') || none;
+  }
 
   return (
     <View className="flex-1 bg-background">
@@ -72,6 +86,7 @@ export default function CalendarScreen() {
             today={today}
             cycleDay={selected > today ? null : cycleDay(data.periods, selected)}
             predicted={isPredicted(selected)}
+            meds={medsText}
             onEdit={() => router.push({ pathname: '/day/[date]', params: { date: selected } })}
           />
         ) : null}

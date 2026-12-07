@@ -109,3 +109,25 @@ export function addMonths(date: string, months: number): string {
   const total = year * 12 + (month - 1) + months;
   return `${pad(Math.floor(total / 12), 4)}-${pad((total % 12) + 1, 2)}-01`;
 }
+
+/** The moment (epoch ms) of a time of day, in minutes after midnight, on a local date. */
+export function momentOf(date: string, minute: number): number {
+  assertLocalDate(date);
+  const [year, month, day] = date.split('-').map(Number);
+  const moment = new Date(2000, 0, 1);
+  moment.setFullYear(year, month - 1, day);
+  moment.setHours(0, minute, 0, 0);
+  return moment.getTime();
+}
+
+/** "8:00 PM" from minutes after midnight. */
+export function formatClock(minute: number): string {
+  const hour = Math.floor(minute / 60) % 24;
+  return `${((hour + 11) % 12) + 1}:${pad(minute % 60, 2)} ${hour < 12 ? 'AM' : 'PM'}`;
+}
+
+/** "8:00 PM" for a moment, in the phone's time zone. */
+export function formatTime(moment: number): string {
+  const value = new Date(moment);
+  return formatClock(value.getHours() * 60 + value.getMinutes());
+}

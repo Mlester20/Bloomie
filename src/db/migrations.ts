@@ -1,4 +1,4 @@
-import { handleOf, type Database } from './connection';
+import { handleOf, type Database, type Executor } from './connection';
 
 // A real date: right shape, and unchanged when SQLite recalculates it.
 // (date('2026-02-30', '+0 days') gives 2026-03-02.)
@@ -140,8 +140,46 @@ INSERT INTO symptoms (id, code, label, sort_order) VALUES
   (7, 'headache', 'Headache', 7);
 `;
 
+// Adds once-daily medications. SQLite cannot change a CHECK, so medications is rebuilt (with
+// foreign keys off, or dropping it would fail). No view uses either table.
+const VERSION_2 = `
+CREATE TABLE medications_new (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 60),
+  category TEXT NOT NULL DEFAULT 'other'
+    CHECK (category IN ('hormonal', 'metformin', 'supplement', 'other')),
+  dose_text TEXT,
+  schedule TEXT NOT NULL DEFAULT 'twice_daily' CHECK (schedule IN ('twice_daily', 'once_daily')),
+  dose1_minute INTEGER NOT NULL,
+  auto_shift INTEGER NOT NULL DEFAULT 1 CHECK (auto_shift IN (0, 1)),
+  reminders_enabled INTEGER NOT NULL DEFAULT 1 CHECK (reminders_enabled IN (0, 1)),
+  is_priority INTEGER NOT NULL DEFAULT 0 CHECK (is_priority IN (0, 1)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  archived_at INTEGER,
+  CHECK (dose1_minute BETWEEN 0 AND CASE schedule WHEN 'once_daily' THEN 1439 ELSE 719 END)
+) STRICT;
+
+INSERT INTO medications_new
+  (id, name, category, dose_text, dose1_minute, auto_shift, reminders_enabled, is_priority,
+   created_at, updated_at, archived_at)
+SELECT id, name, category, dose_text, dose1_minute, auto_shift, reminders_enabled, is_priority,
+  created_at, updated_at, archived_at
+FROM medications;
+
+DROP TABLE medications;
+ALTER TABLE medications_new RENAME TO medications;
+
+CREATE UNIQUE INDEX medications_one_priority ON medications (is_priority)
+  WHERE is_priority = 1 AND archived_at IS NULL;
+
+-- The schedule a dose was made under, so history stays right after a medication is switched.
+ALTER TABLE dose_events ADD COLUMN schedule TEXT NOT NULL DEFAULT 'twice_daily'
+  CHECK (schedule IN ('twice_daily', 'once_daily'));
+`;
+
 // Append new versions; never edit one that has shipped.
-const MIGRATIONS = [VERSION_1];
+const MIGRATIONS = [{ sql: VERSION_1 }, { sql: VERSION_2, rebuildsTables: true }];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
@@ -156,10 +194,19 @@ export async function migrate(db: Database): Promise<void> {
   }
 
   for (let version = current + 1; version <= SCHEMA_VERSION; version++) {
-    await handle.transaction(async (tx) => {
-      await tx.exec(MIGRATIONS[version - 1]);
+    const { sql, rebuildsTables = false } = MIGRATIONS[version - 1] as {
+      sql: string;
+      rebuildsTables?: boolean;
+    };
+    const apply = async (tx: Executor) => {
+      await tx.exec(sql);
+      if (rebuildsTables && (await tx.getAll('PRAGMA foreign_key_check')).length > 0) {
+        throw new Error(`Migration ${version} would break a reference`);
+      }
       // PRAGMA cannot take parameters; `version` is our own loop counter.
       await tx.exec(`PRAGMA user_version = ${version}`);
-    });
+    };
+    // The new version is saved only if everything above passed and the transaction commits.
+    await (rebuildsTables ? handle.rebuildTransaction(apply) : handle.transaction(apply));
   }
 }

@@ -21,6 +21,11 @@ export interface Executor {
 
 export interface Handle extends Executor {
   transaction<T>(work: (tx: Executor) => Promise<T>): Promise<T>;
+  /**
+   * For migrations that rebuild a table: a transaction with foreign keys off. They are switched
+   * back on whatever happens. The work must run foreign_key_check itself before returning.
+   */
+  rebuildTransaction<T>(work: (tx: Executor) => Promise<T>): Promise<T>;
   close(): Promise<void>;
 }
 
@@ -90,6 +95,16 @@ export async function openConnection(name: string): Promise<Database> {
     }
   }
 
+  async function runRebuild<T>(work: (tx: Executor) => Promise<T>): Promise<T> {
+    // SQLite ignores this pragma inside a transaction, so it has to be set around it.
+    try {
+      await raw.execAsync('PRAGMA foreign_keys = OFF');
+      return await runTransaction(work);
+    } finally {
+      await raw.execAsync('PRAGMA foreign_keys = ON');
+    }
+  }
+
   const db: Database = Object.freeze({ name });
   handles.set(db, {
     exec: (sql) => enqueue(() => now.exec(sql)),
@@ -97,6 +112,7 @@ export async function openConnection(name: string): Promise<Database> {
     getFirst: <T>(sql: string, params?: SqlValue[]) => enqueue(() => now.getFirst<T>(sql, params)),
     getAll: <T>(sql: string, params?: SqlValue[]) => enqueue(() => now.getAll<T>(sql, params)),
     transaction: (work) => enqueue(() => runTransaction(work)),
+    rebuildTransaction: (work) => enqueue(() => runRebuild(work)),
     close: () => enqueue(() => raw.closeAsync()),
   });
   return db;

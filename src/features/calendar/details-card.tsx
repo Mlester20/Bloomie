@@ -13,6 +13,8 @@ type Props = {
   today: string;
   cycleDay: number | null;
   predicted: boolean;
+  /** One line per medication, or why there are none. */
+  meds: string;
   onEdit: () => void;
 };
 
@@ -27,7 +29,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function DetailsCard({ log, symptoms, today, cycleDay, predicted, onEdit }: Props) {
+export function DetailsCard({ log, symptoms, today, cycleDay, predicted, meds, onEdit }: Props) {
   const future = log.date > today;
   const logged = hasEntries(log);
   const sameYear = log.date.slice(0, 4) === today.slice(0, 4);
@@ -53,7 +55,7 @@ export function DetailsCard({ log, symptoms, today, cycleDay, predicted, onEdit 
       ) : (
         <Text className="font-inter text-sm text-mauve">Nothing logged</Text>
       )}
-      <Row label="Meds" value="No medications" />
+      <Row label="Meds" value={meds} />
       {future ? (
         <Text className="font-inter text-xs text-mauve">Future dates cannot be edited.</Text>
       ) : (

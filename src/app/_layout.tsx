@@ -71,6 +71,7 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="day/[date]" />
+        <Stack.Screen name="med-form" />
       </Stack.Protected>
       <Stack.Protected guard={profile === null} redirectTo="/">
         <Stack.Screen name="(onboarding)" />
