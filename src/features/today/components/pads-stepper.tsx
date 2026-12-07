@@ -5,7 +5,7 @@ import colors from '@/theme/colors';
 
 const PADS_MAX = 50;
 
-type Props = { value: number; onStep: (step: 1 | -1) => void };
+type Props = { label: string; value: number; onStep: (step: 1 | -1) => void };
 
 function StepButton({
   label,
@@ -32,10 +32,10 @@ function StepButton({
   );
 }
 
-export function PadsStepper({ value, onStep }: Props) {
+export function PadsStepper({ label, value, onStep }: Props) {
   return (
     <View className="flex-row items-center justify-between gap-3">
-      <Text className="font-inter text-sm text-mauve">Pads Used Today</Text>
+      <Text className="font-inter text-sm text-mauve">{label}</Text>
       <View className="flex-row items-center rounded-full bg-surface">
         <StepButton label="One pad less" Icon={Minus} disabled={value <= 0} onPress={() => onStep(-1)} />
         <Text

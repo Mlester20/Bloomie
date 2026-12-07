@@ -1,14 +1,13 @@
 import { Pressable, Text, View } from 'react-native';
 
-// The position is the stored value: 0 None, 1 Small / Few, 2 Many / Large.
-const OPTIONS = ['None', 'Small / Few', 'Many / Large'];
+import { CLOT_LABELS } from '@/domain/day-text';
 
 type Props = { value: number | null; onPress: (value: number) => void };
 
 export function ClotSelector({ value, onPress }: Props) {
   return (
     <View className="flex-row gap-2">
-      {OPTIONS.map((label, option) => {
+      {CLOT_LABELS.map((label, option) => {
         const selected = value === option;
         return (
           <Pressable

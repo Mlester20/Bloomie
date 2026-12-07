@@ -12,6 +12,7 @@ import { useEffect } from 'react';
 
 import { DatabaseProvider } from '@/db/provider';
 import { ProfileProvider, useProfile } from '@/features/profile/profile-context';
+import { DaySaverProvider } from '@/features/today/day-saver-context';
 import colors from '@/theme/colors';
 
 SplashScreen.preventAutoHideAsync();
@@ -46,7 +47,9 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <DatabaseProvider>
         <ProfileProvider>
-          <RootNavigator />
+          <DaySaverProvider>
+            <RootNavigator />
+          </DaySaverProvider>
         </ProfileProvider>
       </DatabaseProvider>
     </ThemeProvider>
@@ -67,6 +70,7 @@ function RootNavigator() {
       <Stack.Protected guard={profile !== null} redirectTo="/welcome">
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="day/[date]" />
       </Stack.Protected>
       <Stack.Protected guard={profile === null} redirectTo="/">
         <Stack.Screen name="(onboarding)" />

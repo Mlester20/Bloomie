@@ -1,17 +1,15 @@
 import { Droplet, DropletOff } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
+import { FLOW_LABELS } from '@/domain/day-text';
 import colors from '@/theme/colors';
-
-// The position is the stored value: 0 None to 4 Heavy.
-const OPTIONS = ['None', 'Spotting', 'Light', 'Medium', 'Heavy'];
 
 type Props = { value: number | null; onPress: (value: number) => void };
 
 export function FlowSelector({ value, onPress }: Props) {
   return (
     <View className="flex-row gap-2">
-      {OPTIONS.map((label, option) => {
+      {FLOW_LABELS.map((label, option) => {
         const selected = value === option;
         const Icon = option === 0 ? DropletOff : Droplet;
         const color = selected || option === 4 ? colors.crimson : colors.mauve;

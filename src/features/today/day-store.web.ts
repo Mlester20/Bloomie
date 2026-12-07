@@ -28,6 +28,12 @@ const store: DayStore = {
   },
 };
 
+export function previewLogs(from: string, to: string): DailyLog[] {
+  return [...logs.values()].filter((log) => log.date >= from && log.date <= to);
+}
+
+export const previewSymptoms = SYMPTOMS;
+
 export function clearPreviewLogs() {
   logs.clear();
 }

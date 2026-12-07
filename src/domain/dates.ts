@@ -52,6 +52,20 @@ export function daysBetween(from: string, to: string): number {
 }
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FULL_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 /** "Dec 5, 2026" */
 export function formatDate(date: string): string {
@@ -63,4 +77,35 @@ export function formatDate(date: string): string {
 export function msUntilNextDay(moment: Date): number {
   const next = new Date(moment.getFullYear(), moment.getMonth(), moment.getDate() + 1);
   return next.getTime() - moment.getTime();
+}
+
+/** "Dec 5" */
+export function formatDayMonth(date: string): string {
+  return formatDate(date).split(',')[0];
+}
+
+/** "December 2026" for any date in that month. */
+export function formatMonth(date: string): string {
+  assertLocalDate(date);
+  const [year, month] = date.split('-').map(Number);
+  return `${FULL_MONTHS[month - 1]} ${year}`;
+}
+
+/** 0 Sunday to 6 Saturday. */
+export function weekdayOf(date: string): number {
+  // Day 0 of the UTC count, 1970-01-01, was a Thursday.
+  return (((toUtcDay(date) + 4) % 7) + 7) % 7;
+}
+
+export function startOfMonth(date: string): string {
+  assertLocalDate(date);
+  return `${date.slice(0, 7)}-01`;
+}
+
+/** The first day of the month `months` after (or before) the month of `date`. */
+export function addMonths(date: string, months: number): string {
+  assertLocalDate(date);
+  const [year, month] = date.split('-').map(Number);
+  const total = year * 12 + (month - 1) + months;
+  return `${pad(Math.floor(total / 12), 4)}-${pad((total % 12) + 1, 2)}-01`;
 }

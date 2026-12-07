@@ -1,15 +1,11 @@
-// Keeps the Today screen on the current date and in step with what is stored.
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { msUntilNextDay, toLocalDate } from '@/domain/dates';
 
-import { createDayController } from './day-controller';
-import { useDayStore } from './day-store';
-
 /** The current local date. Updates at midnight and when the app returns to the foreground. */
-function useToday(): string {
+export function useToday(): string {
   const [today, setToday] = useState(() => toLocalDate(new Date()));
 
   useEffect(() => {
@@ -34,25 +30,15 @@ function useToday(): string {
   return today;
 }
 
-export function useTodayLog() {
-  const store = useDayStore();
-  const today = useToday();
-  const [controller] = useState(() => createDayController(store, today));
-  const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
-
-  useEffect(() => {
-    controller.setDate(today);
-  }, [controller, today]);
-
+/** Calls `refresh` (wrap it in useCallback) on focus and when the app returns to the foreground. */
+export function useRefreshOnReturn(refresh: () => void) {
   useFocusEffect(
     useCallback(() => {
-      controller.refresh();
+      refresh();
       const subscription = AppState.addEventListener('change', (next) => {
-        if (next === 'active') controller.refresh();
+        if (next === 'active') refresh();
       });
       return () => subscription.remove();
-    }, [controller]),
+    }, [refresh]),
   );
-
-  return { today, state, controller };
 }

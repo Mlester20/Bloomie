@@ -32,10 +32,18 @@ const LINES: Record<NewPeriodState, { text: string; action: string; override: Ov
   spotting: { text: "Spotting doesn't start a period.", action: 'Start one?', override: 1 },
 };
 
-type Props = { state: NewPeriodState; onChange: (override: Override) => void };
+type Props = {
+  state: NewPeriodState;
+  isToday: boolean;
+  onChange: (override: Override) => void;
+};
 
-export function NewPeriodLine({ state, onChange }: Props) {
-  const { text, action, override } = LINES[state];
+export function NewPeriodLine({ state, isToday, onChange }: Props) {
+  const { action, override } = LINES[state];
+  // On a past day the period in question may not be the current one.
+  const text = isToday
+    ? LINES[state].text
+    : LINES[state].text.replace('your current period', 'this period');
 
   return (
     <View className="flex-row flex-wrap items-center gap-x-2">

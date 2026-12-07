@@ -1,9 +1,8 @@
-// Loading and autosave for the day on screen. No React and no SQLite in here.
-//
-// Saves are handed to the store in tap order, and the database queue keeps that order. A failed
-// change stays on screen and is remembered with its date until a later save or a retry stores it.
+// Loading and editing for one day on screen (Today or the editor). No React and no SQLite here.
 import type { DailyLog, DailyLogChanges, Symptom } from '../../db/repositories/daily-logs';
 import { cycleDay, newPeriodState, type NewPeriodState, type PeriodSpan } from '../../domain/cycle';
+
+import type { DaySaver } from './day-saver';
 
 export interface DayStore {
   load(date: string): Promise<{ log: DailyLog | null; periods: PeriodSpan[]; symptoms: Symptom[] }>;
@@ -22,7 +21,6 @@ export interface DayData {
 export interface DayState {
   data: DayData | null;
   symptoms: Symptom[];
-  unsavedDates: string[];
   loadError: string | null;
 }
 
@@ -36,23 +34,20 @@ export const emptyLog = (date: string): DailyLog => ({
   symptomIds: [],
 });
 
-const hasNoFlow = (flow: number | null) => flow === null || flow < 1;
-
 /** Mirrors saveDailyLog: without flow there is no override. */
 export function applyChanges(log: DailyLog, changes: DailyLogChanges): DailyLog {
   const next = { ...log, ...changes };
-  if (changes.cycleStartOverride === undefined && hasNoFlow(next.flow)) {
+  if (changes.cycleStartOverride === undefined && (next.flow === null || next.flow < 1)) {
     next.cycleStartOverride = null;
   }
   return next;
 }
 
-export function createDayController(store: DayStore, firstDate: string) {
+export function createDayController(store: DayStore, saver: DaySaver, firstDate: string) {
   let date = firstDate;
-  let state: DayState = { data: null, symptoms: [], unsavedDates: [], loadError: null };
+  let state: DayState = { data: null, symptoms: [], loadError: null };
   // Changes when something makes an earlier load out of date.
   let version = 0;
-  const failed = new Map<string, DailyLogChanges>();
   const listeners = new Set<() => void>();
 
   function set(patch: Partial<DayState>) {
@@ -70,7 +65,7 @@ export function createDayController(store: DayStore, firstDate: string) {
       set({
         data: {
           date: target,
-          log: applyChanges(saved, failed.get(target) ?? {}),
+          log: applyChanges(saved, saver.pending(target) ?? {}),
           cycleDay: cycleDay(periods, target),
           newPeriod: newPeriodState(periods, target, saved.flow, saved.cycleStartOverride),
         },
@@ -83,31 +78,6 @@ export function createDayController(store: DayStore, firstDate: string) {
     }
   }
 
-  function forget(target: string, changes: DailyLogChanges) {
-    const left: DailyLogChanges = { ...failed.get(target) };
-    for (const key of Object.keys(changes) as (keyof DailyLogChanges)[]) delete left[key];
-    // A saved "no flow" also removed the override, so an older one must not be retried.
-    if (changes.flow !== undefined && hasNoFlow(changes.flow)) delete left.cycleStartOverride;
-    if (Object.keys(left).length === 0) failed.delete(target);
-    else failed.set(target, left);
-  }
-
-  function write(target: string, changes: DailyLogChanges): Promise<void> {
-    return store
-      .save(target, changes)
-      .then(
-        () => forget(target, changes),
-        (error: unknown) => {
-          console.warn('Bloomi could not save the day', error);
-          failed.set(target, { ...failed.get(target), ...changes });
-        },
-      )
-      .then(() => {
-        set({ unsavedDates: [...failed.keys()].sort() });
-        return refresh();
-      });
-  }
-
   return {
     getState: () => state,
     subscribe(listener: () => void) {
@@ -117,6 +87,8 @@ export function createDayController(store: DayStore, firstDate: string) {
       };
     },
     refresh,
+    /** Reload after every save or retry, from this screen or another. */
+    connect: () => saver.subscribe(() => void refresh()),
     setDate(next: string): Promise<void> {
       date = next;
       return refresh();
@@ -132,14 +104,7 @@ export function createDayController(store: DayStore, firstDate: string) {
       if (!changes) return Promise.resolve();
       version++;
       set({ data: { ...data, log: applyChanges(data.log, changes) } });
-      return write(shownDate, changes);
-    },
-    retry(): Promise<void> {
-      return Promise.all([...failed].map(([target, changes]) => write(target, changes))).then(
-        () => undefined,
-      );
+      return saver.save(shownDate, changes);
     },
   };
 }
-
-export type DayController = ReturnType<typeof createDayController>;
