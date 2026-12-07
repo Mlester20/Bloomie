@@ -24,7 +24,7 @@ export function Screen({ title, subtitle, action, above, children }: Props) {
         {above}
         <View className="flex-row items-center justify-between gap-3">
           <View className="flex-1">
-            <Text accessibilityRole="header" className="font-inter-bold text-2xl text-ink">
+            <Text accessibilityRole="header" numberOfLines={2} className="font-inter-bold text-2xl text-ink">
               {title}
             </Text>
             {subtitle ? <Text className="font-inter text-[13px] text-mauve">{subtitle}</Text> : null}

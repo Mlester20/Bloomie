@@ -2,6 +2,8 @@
 // This must not import anything that loads expo-sqlite.
 import type { Profile } from '@/db/repositories/profile';
 
+import { clearPreviewLogs } from '../today/day-store.web';
+
 let saved: Profile | null = null;
 
 const store = {
@@ -11,6 +13,7 @@ const store = {
   },
   deleteAll: async (): Promise<void> => {
     saved = null;
+    clearPreviewLogs();
   },
 };
 

@@ -50,3 +50,17 @@ export function addDays(date: string, days: number): string {
 export function daysBetween(from: string, to: string): number {
   return toUtcDay(to) - toUtcDay(from);
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Dec 5, 2026" */
+export function formatDate(date: string): string {
+  assertLocalDate(date);
+  const [year, month, day] = date.split('-').map(Number);
+  return `${MONTHS[month - 1]} ${day}, ${year}`;
+}
+
+export function msUntilNextDay(moment: Date): number {
+  const next = new Date(moment.getFullYear(), moment.getMonth(), moment.getDate() + 1);
+  return next.getTime() - moment.getTime();
+}

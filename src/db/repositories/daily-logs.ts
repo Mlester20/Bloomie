@@ -105,12 +105,9 @@ export async function saveDailyLog(
       symptomIds: [...new Set(keep(changes.symptomIds, current.symptomIds))],
     };
 
-    // Lowering flow drops an earlier "new period" mark. Asking for one without flow still fails.
-    if (
-      changes.cycleStartOverride === undefined &&
-      next.cycleStartOverride === 1 &&
-      (next.flow === null || next.flow < 1)
-    ) {
+    // Without flow there is nothing to override, so an earlier mark is dropped rather than
+    // applying again later. Asking for "new period" without flow still fails.
+    if (changes.cycleStartOverride === undefined && (next.flow === null || next.flow < 1)) {
       next.cycleStartOverride = null;
     }
 
