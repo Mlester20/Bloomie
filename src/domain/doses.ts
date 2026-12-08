@@ -53,7 +53,7 @@ export const SCHEDULE_LABELS: Record<Schedule, string> = {
   once_daily: 'Once a day',
 };
 
-function slotsOf(schedule: Schedule): readonly Slot[] {
+export function slotsOf(schedule: Schedule): readonly Slot[] {
   return schedule === 'once_daily' ? [1] : [1, 2];
 }
 

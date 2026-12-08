@@ -10,6 +10,7 @@ import { Input } from '@/components/input';
 import { Screen } from '@/components/screen';
 import { useProfile } from '@/features/profile/profile-context';
 import { DEFAULT_AGE, nicknameError } from '@/features/profile/validation';
+import { ReminderTests } from '@/features/meds/components/reminder-tests';
 
 export default function SettingsScreen() {
   const { profile, save, deleteAll } = useProfile();
@@ -64,6 +65,9 @@ export default function SettingsScreen() {
         </Text>
         <Button label="Delete all data" variant="secondary" onPress={() => setConfirming(true)} />
       </Card>
+
+      {/* Development build only; not in the standalone app. */}
+      {__DEV__ ? <ReminderTests /> : null}
 
       <Modal
         transparent

@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { DatabaseProvider } from '@/db/provider';
 import { ProfileProvider, useProfile } from '@/features/profile/profile-context';
 import { DaySaverProvider } from '@/features/today/day-saver-context';
+import { useReminderSync } from '@/services/use-reminder-sync';
 import colors from '@/theme/colors';
 
 SplashScreen.preventAutoHideAsync();
@@ -60,6 +61,7 @@ export default function RootLayout() {
 // stays up until the right first screen can be drawn.
 function RootNavigator() {
   const { profile } = useProfile();
+  useReminderSync(profile !== null);
 
   useEffect(() => {
     SplashScreen.hideAsync();

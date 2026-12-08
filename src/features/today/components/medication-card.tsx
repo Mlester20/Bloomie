@@ -15,6 +15,7 @@ import {
   STATUS_LABELS,
 } from '@/domain/doses';
 import { DoseChip } from '@/features/meds/components/dose-chip';
+import { ReminderBanner } from '@/features/meds/components/reminder-banner';
 import { useDoseActions } from '@/features/meds/use-dose-actions';
 import { useMeds } from '@/features/meds/use-meds';
 import colors from '@/theme/colors';
@@ -26,6 +27,8 @@ export function MedicationCard() {
   const medication = data ? cardMedication(data.active) : null;
   const dose = medication ? activeDose(medication.doses) : null;
   const line = data && dose ? countdown(dose, data.now) : null;
+
+  const reminding = data?.active.some((item) => item.remindersEnabled) ?? false;
 
   return (
     <Card className="gap-3">
@@ -88,6 +91,8 @@ export function MedicationCard() {
           ) : null}
         </>
       ) : null}
+
+      {reminding ? <ReminderBanner /> : null}
     </Card>
   );
 }

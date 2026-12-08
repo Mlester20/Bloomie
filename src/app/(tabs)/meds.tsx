@@ -8,6 +8,7 @@ import { Card } from '@/components/card';
 import { Screen } from '@/components/screen';
 import type { StatusDose } from '@/domain/doses';
 import { MedicationItem } from '@/features/meds/components/medication-item';
+import { ReminderBanner } from '@/features/meds/components/reminder-banner';
 import { TimeDialog } from '@/features/meds/components/time-dialog';
 import { useMedsStore } from '@/features/meds/meds-store';
 import { useDoseActions } from '@/features/meds/use-dose-actions';
@@ -56,6 +57,8 @@ export default function MedsScreen() {
             <Text className="font-inter-semibold text-[13px] text-ink">Add Med</Text>
           </Pressable>
         }>
+        {medications.some((medication) => medication.remindersEnabled) ? <ReminderBanner /> : null}
+
         {loadError ? (
           <Card className="gap-3">
             <Text className="font-inter text-sm text-crimson">Could not load your medications.</Text>
@@ -95,12 +98,9 @@ export default function MedsScreen() {
             ))
           : null}
 
-        <View className="items-center gap-1">
-          <View className="flex-row items-center gap-1.5">
-            <Lock size={12} color={colors.mauve} />
-            <Text className="font-inter text-xs text-mauve">Reminders stay on this device.</Text>
-          </View>
-          <Text className="font-inter text-xs text-mauve">Reminders arrive in a later update.</Text>
+        <View className="flex-row items-center justify-center gap-1.5">
+          <Lock size={12} color={colors.mauve} />
+          <Text className="font-inter text-xs text-mauve">Reminders stay on this device.</Text>
         </View>
       </Screen>
 
